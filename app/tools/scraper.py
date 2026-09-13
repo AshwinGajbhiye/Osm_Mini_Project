@@ -1,11 +1,11 @@
-# Web scraping tool with SSRF protection and redirect support
-
+import asyncio
 import ipaddress
 import socket
 from urllib.parse import urlparse
 
 import httpx
 from bs4 import BeautifulSoup
+
 
 
 def is_safe_url(url: str) -> bool:
@@ -40,7 +40,12 @@ def is_safe_url(url: str) -> bool:
 
 async def fetch_text(url: str) -> str:
     """Safely fetch and extract plain text from a URL."""
-    if not is_safe_url(url):
+    url = (url or "").strip()
+    if not url:
+        return ""
+
+    is_safe = await asyncio.to_thread(is_safe_url, url)
+    if not is_safe:
         return ""
 
     headers = {
@@ -59,7 +64,9 @@ async def fetch_text(url: str) -> str:
         ) as client:
             response = await client.get(url)
             # Re-verify final redirect destination against SSRF
-            if not is_safe_url(str(response.url)):
+            final_url = str(response.url)
+            redirect_safe = await asyncio.to_thread(is_safe_url, final_url)
+            if not redirect_safe:
                 return ""
             response.raise_for_status()
 
@@ -71,4 +78,5 @@ async def fetch_text(url: str) -> str:
             return soup.get_text()
     except Exception:
         return ""
+
 

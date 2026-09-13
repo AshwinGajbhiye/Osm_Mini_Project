@@ -49,12 +49,15 @@ async def process_lead(idx, raw, query, location_filter, sem, filtered_count_ref
             
             print(f"📝 Processing: {enriched.get('name', 'Unknown')}")
             
+            # Normalize website URL unconditionally
+            website = (enriched.get("website") or "").strip()
+            if website and not website.startswith(("http://", "https://")):
+                website = f"https://{website}"
+            enriched["website"] = website
+
             # Try to scrape email from website if missing (optional - won't skip if fails)
             if (not enriched.get("email")) or enriched.get("email") in {"N/A", "na", "none", "null", ""}:
-                website = (enriched.get("website") or "").strip()
                 if website:
-                    if not website.startswith(("http://", "https://")):
-                        website = f"https://{website}"
                     try:
                         html_text = await fetch_text(website)
                         scraped_email = extract_email(html_text)

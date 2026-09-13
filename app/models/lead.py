@@ -31,6 +31,11 @@ class Lead:
         default_factory=lambda: datetime.now(timezone.utc).isoformat()
     )
 
+    def __post_init__(self):
+        if not self.created_at:
+            self.created_at = datetime.now(timezone.utc).isoformat()
+
+
     def to_row(self) -> list:
         """Row format for Google Sheets export with formula injection sanitization."""
         return [
